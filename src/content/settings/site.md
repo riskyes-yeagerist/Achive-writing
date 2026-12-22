@@ -9,7 +9,7 @@ heroIntro: >-
   Jurnal arsip pribadi berisi puisi, catatan kosong, juga memoar berperjalanan
   seorang primata. 
 heroImage: /images/hero-collage.jpg
-heroCaption: CATATAN 01 — HUJAN SORE
+heroCaption: Catatan 1 - Cemara dan Kabut
 heroPhotoPosition: right
 bgImage: /images/bg-journal.jpg
 bgOpacity: "1"
