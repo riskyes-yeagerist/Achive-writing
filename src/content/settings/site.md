@@ -6,9 +6,8 @@ siteDescription: >-
   Jurnal arsip pribadi berisi puisi, catatan kosong, juga memoar berperjalanan
   seorang primata.
 heroIntro: >-
-  Kumpulan bait yang tertinggal di kaca berembun, *catatan sunyi* yang ditulis
-  perlahan, serta jejak langkah di antara hujan, bunga kering, dan dedaunan yang
-  mulai luruh.
+  Jurnal arsip pribadi berisi puisi, catatan kosong, juga memoar berperjalanan
+  seorang primata. 
 heroImage: /images/hero-collage.jpg
 heroCaption: CATATAN 01 — HUJAN SORE
 heroPhotoPosition: right
