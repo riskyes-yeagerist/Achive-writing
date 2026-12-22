@@ -2,7 +2,9 @@
 siteName: Perjalanan Menawar Racun
 siteNameAccent: Perjalanan Menawar Racun
 siteTagline: Puisi, Tulisan & Perjalanan
-siteDescription: Jurnal arsip pribadi berisi puisi, catatan sunyi, dan jejak foto perjalanan.
+siteDescription: >-
+  Jurnal arsip pribadi berisi puisi, catatan kosong, juga memoar berperjalanan
+  seorang primata.
 heroIntro: >-
   Kumpulan bait yang tertinggal di kaca berembun, *catatan sunyi* yang ditulis
   perlahan, serta jejak langkah di antara hujan, bunga kering, dan dedaunan yang
