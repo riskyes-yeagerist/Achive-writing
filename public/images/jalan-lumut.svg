@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 540" width="880" height="540">
+  <rect width="880" height="540" fill="#ECEAE2" />
+  <rect x="130" y="340" width="620" height="36" rx="2" fill="#C9C5B9" />
+  <rect x="165" y="275" width="550" height="34" rx="2" fill="#D5D1C5" />
+  <rect x="205" y="215" width="470" height="30" rx="2" fill="#DFDBD0" />
+  <ellipse cx="265" cy="340" rx="68" ry="11" fill="#4F6354" opacity="0.48" />
+  <ellipse cx="590" cy="275" rx="54" ry="9" fill="#4F6354" opacity="0.4" />
+  <ellipse cx="385" cy="215" rx="45" ry="7" fill="#A87C7C" opacity="0.35" />
+  <path d="M90 430 Q300 405 530 425 T790 415" fill="none" stroke="#6C736B" stroke-width="1.5" opacity="0.55" />
+  <text x="52" y="495" font-family="monospace" font-size="12" fill="#6C736B" letter-spacing="2">UNDAKAN BATU &amp; LUMUT · PAGI</text>
+</svg>

@@ -1,0 +1,162 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HorizontalGallery from '../components/HorizontalGallery.astro';
+import Lightbox from '../components/Lightbox.astro';
+import { formatDateId, formatDateIso } from '../utils/format';
+import { getSiteSettings } from '../utils/siteSettings';
+
+const { settings } = await getSiteSettings();
+const allPhotos = await getCollection('gallery');
+const sortedPhotos = allPhotos.sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+---
+
+<BaseLayout
+  title={`Galeri Perjalanan — ${settings.siteName}`}
+  description={`Potret sunyi dari perjalanan, sudut kota hujan, dan dedaunan pada arsip ${settings.siteName}.`}
+>
+  <div class="site-container">
+    <section class="journal-hero-wrap journal-hero-wrap--hidden" aria-label="Pengantar galeri">
+      <div class="journal-intro">
+        <p>
+          Potongan cahaya yang sempat singgah—<em>jalan basah</em>, beranda tua,
+          serta sudut sunyi dari beberapa persinggahan.
+        </p>
+      </div>
+    </section>
+
+    <section class="gallery-panel" aria-label="Galeri foto perjalanan">
+      <div class="gallery-view-bar">
+        <span class="mono-meta">Mode Tampilan</span>
+        <div class="gallery-view-tabs" role="tablist" aria-label="Pilih mode galeri">
+          <button
+            type="button"
+            role="tab"
+            class="filter-btn is-active"
+            data-gallery-view="slider"
+            aria-selected="true"
+          >
+            Geser Horizontal
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="filter-btn"
+            data-gallery-view="grid"
+            aria-selected="false"
+          >
+            Grid Album
+          </button>
+        </div>
+      </div>
+
+      <div id="gallery-view-slider">
+        <HorizontalGallery
+          photos={sortedPhotos}
+          heading="Album Perjalanan"
+          variant="featured"
+          groupName="gallery-slider"
+          enableWashiTape={settings.enableWashiTape}
+        />
+      </div>
+
+      <div id="gallery-view-grid" hidden>
+        <div
+          class:list={['gallery-grid', `gallery-grid--${settings.galleryColumns}`]}
+          id="gallery-grid"
+        >
+          {
+            sortedPhotos.map((photo, idx) => {
+              const tapeVariant =
+                idx % 3 === 0
+                  ? 'washi-tape'
+                  : idx % 3 === 1
+                    ? 'washi-tape washi-tape--rose'
+                    : null;
+              return (
+                <figure class="gallery-item" style="margin: 0;">
+                  <button
+                    type="button"
+                    class="gallery-trigger"
+                    data-lightbox-trigger
+                    data-lightbox-group="gallery-grid"
+                    data-src={photo.data.image}
+                    data-title={photo.data.title}
+                    data-date={formatDateId(photo.data.date)}
+                    data-location={photo.data.location || ''}
+                    data-caption={photo.data.caption || ''}
+                    aria-label={`Buka foto: ${photo.data.title}`}
+                  >
+                    <div class="gallery-frame-wrap">
+                      {tapeVariant && (
+                        <span class={tapeVariant} aria-hidden="true"></span>
+                      )}
+                      <div class="gallery-frame">
+                        <img
+                          src={photo.data.image}
+                          alt={photo.data.title}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </div>
+                    </div>
+
+                    <figcaption class="gallery-caption-block">
+                      <h2 class="gallery-title">{photo.data.title}</h2>
+                      <div class="mono-meta">
+                        <time datetime={formatDateIso(photo.data.date)}>
+                          {formatDateId(photo.data.date)}
+                        </time>
+                        {photo.data.location && (
+                          <>
+                            <span aria-hidden="true"> · </span>
+                            <span>{photo.data.location}</span>
+                          </>
+                        )}
+                      </div>
+                    </figcaption>
+                  </button>
+                </figure>
+              );
+            })
+          }
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <Lightbox />
+
+  <script>
+    function initGalleryViewSwitch() {
+      const viewButtons = document.querySelectorAll<HTMLButtonElement>('[data-gallery-view]');
+      const sliderView = document.getElementById('gallery-view-slider');
+      const gridView = document.getElementById('gallery-view-grid');
+
+      if (!viewButtons.length || !sliderView || !gridView) return;
+
+      viewButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.galleryView || 'slider';
+
+          viewButtons.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+
+          const showSlider = target === 'slider';
+          sliderView.hidden = !showSlider;
+          gridView.hidden = showSlider;
+          if (showSlider) {
+            window.dispatchEvent(new Event('resize'));
+          }
+        });
+      });
+    }
+
+    document.addEventListener('astro:page-load', initGalleryViewSwitch);
+  </script>
+</BaseLayout>

@@ -1,0 +1,312 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { formatDateId, formatDateIso } from '../utils/format';
+
+interface Props {
+  photos: CollectionEntry<'gallery'>[];
+  heading?: string;
+  viewAllHref?: string;
+  variant?: 'strip' | 'featured';
+  groupName?: string;
+  enableWashiTape?: boolean;
+}
+
+const {
+  photos,
+  heading = 'Sorotan Foto Terbaru',
+  viewAllHref,
+  variant = 'strip',
+  groupName = 'slider',
+  enableWashiTape = true,
+} = Astro.props;
+
+const totalLabel = String(photos.length).padStart(2, '0');
+---
+
+<div
+  class:list={['h-gallery-shell', `h-gallery-shell--${variant}`]}
+  data-h-gallery
+>
+  <div class="h-gallery-header">
+    <div class="h-gallery-heading-group">
+      <span class="mono-meta tag-rose">✦ {heading}</span>
+      {viewAllHref && (
+        <a href={viewAllHref} class="mono-meta h-gallery-more">
+          Lihat Semua Galeri →
+        </a>
+      )}
+    </div>
+
+    {photos.length > 0 && (
+      <div class="h-gallery-controls">
+        <span class="mono-meta h-gallery-counter" data-h-counter>
+          01 / {totalLabel}
+        </span>
+        <div class="h-gallery-arrows">
+          <button
+            type="button"
+            class="h-gallery-arrow"
+            data-h-prev
+            aria-label="Geser galeri ke kiri"
+          >
+            ←
+          </button>
+          <button
+            type="button"
+            class="h-gallery-arrow"
+            data-h-next
+            aria-label="Geser galeri ke kanan"
+          >
+            →
+          </button>
+        </div>
+      </div>
+    )}
+  </div>
+
+  <div
+    class="h-gallery-track"
+    data-h-track
+    tabindex="0"
+    role="region"
+    aria-label={heading}
+  >
+    {
+      photos.map((photo, idx) => {
+        const tapeVariant =
+          enableWashiTape && idx % 3 === 0
+            ? 'washi-tape'
+            : enableWashiTape && idx % 3 === 1
+              ? 'washi-tape washi-tape--sage'
+              : null;
+
+        return (
+          <figure class="h-gallery-card" data-h-card>
+            <button
+              type="button"
+              class="h-gallery-trigger"
+              data-lightbox-trigger
+              data-lightbox-group={groupName}
+              data-src={photo.data.image}
+              data-title={photo.data.title}
+              data-date={formatDateId(photo.data.date)}
+              data-location={photo.data.location || ''}
+              data-caption={photo.data.caption || ''}
+              aria-label={`Buka foto: ${photo.data.title}`}
+            >
+              <div class="h-gallery-frame-wrap">
+                {tapeVariant && (
+                  <span class={tapeVariant} aria-hidden="true"></span>
+                )}
+                <div class="h-gallery-frame">
+                  <img
+                    src={photo.data.image}
+                    alt={photo.data.title}
+                    loading="lazy"
+                    decoding="async"
+                    draggable="false"
+                  />
+                </div>
+              </div>
+
+              <figcaption class="h-gallery-meta">
+                <h3 class="h-gallery-title">{photo.data.title}</h3>
+                <div class="mono-meta">
+                  <time datetime={formatDateIso(photo.data.date)}>
+                    {formatDateId(photo.data.date)}
+                  </time>
+                  {photo.data.location && (
+                    <>
+                      <span aria-hidden="true"> · </span>
+                      <span>{photo.data.location}</span>
+                    </>
+                  )}
+                </div>
+              </figcaption>
+            </button>
+          </figure>
+        );
+      })
+    }
+  </div>
+</div>
+
+<script>
+  declare global {
+    interface Window {
+      __hGalleryAbort?: AbortController;
+    }
+  }
+
+  function initHorizontalGalleries() {
+    window.__hGalleryAbort?.abort();
+    const controller = new AbortController();
+    window.__hGalleryAbort = controller;
+    const { signal } = controller;
+
+    const shells = document.querySelectorAll<HTMLElement>('[data-h-gallery]');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hasFinePointer = window.matchMedia('(pointer: fine)').matches;
+
+    shells.forEach((shell) => {
+      const track = shell.querySelector<HTMLElement>('[data-h-track]');
+      const prevBtn = shell.querySelector<HTMLButtonElement>('[data-h-prev]');
+      const nextBtn = shell.querySelector<HTMLButtonElement>('[data-h-next]');
+      const counterEl = shell.querySelector<HTMLElement>('[data-h-counter]');
+      const cards = Array.from(shell.querySelectorAll<HTMLElement>('[data-h-card]'));
+
+      if (!track || !cards.length) return;
+
+      const totalStr = String(cards.length).padStart(2, '0');
+      let rafPending = false;
+
+      function updateState() {
+        rafPending = false;
+        if (!track) return;
+
+        const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+        const currentScroll = track.scrollLeft;
+
+        if (prevBtn) prevBtn.disabled = currentScroll <= 2;
+        if (nextBtn) nextBtn.disabled = currentScroll >= maxScroll - 2;
+
+        // Determine active card closest to left edge, or last card at end
+        let activeIdx = 0;
+        if (maxScroll > 0 && currentScroll >= maxScroll - 4) {
+          activeIdx = cards.length - 1;
+        } else {
+          let bestDist = Infinity;
+          const trackLeft = track.getBoundingClientRect().left;
+          cards.forEach((card, idx) => {
+            const dist = Math.abs(card.getBoundingClientRect().left - trackLeft);
+            if (dist < bestDist) {
+              bestDist = dist;
+              activeIdx = idx;
+            }
+          });
+        }
+
+        if (counterEl) {
+          counterEl.textContent = `${String(activeIdx + 1).padStart(2, '0')} / ${totalStr}`;
+        }
+      }
+
+      function scheduleUpdate() {
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(updateState);
+      }
+
+      function stepScroll(direction: number) {
+        if (!track || !cards[0]) return;
+        const style = getComputedStyle(track);
+        const gap = parseFloat(style.columnGap || style.gap || '20') || 20;
+        const step = cards[0].getBoundingClientRect().width + gap;
+        track.scrollBy({
+          left: direction * step,
+          behavior: reducedMotion ? 'auto' : 'smooth',
+        });
+      }
+
+      prevBtn?.addEventListener('click', () => stepScroll(-1), { signal });
+      nextBtn?.addEventListener('click', () => stepScroll(1), { signal });
+      track.addEventListener('scroll', scheduleUpdate, { passive: true, signal });
+      window.addEventListener('resize', scheduleUpdate, { passive: true, signal });
+
+      // Mouse drag to scroll horizontally on desktop without triggering click
+      let isDown = false;
+      let startX = 0;
+      let startScrollLeft = 0;
+      let hasDragged = false;
+
+      track.addEventListener(
+        'mousedown',
+        (event) => {
+          if (event.button !== 0) return;
+          isDown = true;
+          hasDragged = false;
+          startX = event.pageX;
+          startScrollLeft = track.scrollLeft;
+          track.classList.add('is-dragging');
+        },
+        { signal }
+      );
+
+      window.addEventListener(
+        'mousemove',
+        (event) => {
+          if (!isDown) return;
+          const delta = event.pageX - startX;
+          if (Math.abs(delta) > 6) {
+            hasDragged = true;
+          }
+          if (hasDragged) {
+            track.scrollLeft = startScrollLeft - delta;
+          }
+        },
+        { signal }
+      );
+
+      function endDrag() {
+        if (!isDown) return;
+        isDown = false;
+        track?.classList.remove('is-dragging');
+
+        if (hasDragged) {
+          const triggers = track?.querySelectorAll<HTMLButtonElement>('[data-lightbox-trigger]');
+          triggers?.forEach((t) => {
+            t.dataset.dragBlocked = 'true';
+          });
+          setTimeout(() => {
+            triggers?.forEach((t) => {
+              t.dataset.dragBlocked = 'false';
+            });
+          }, 120);
+        }
+      }
+
+      window.addEventListener('mouseup', endDrag, { signal });
+      track.addEventListener('mouseleave', endDrag, { signal });
+
+      // Optional vertical wheel -> horizontal scroll only when inside desktop track & not at boundary
+      if (hasFinePointer) {
+        track.addEventListener(
+          'wheel',
+          (event) => {
+            if (event.ctrlKey) return;
+            if (track.scrollWidth <= track.clientWidth) return;
+            if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+
+            const maxScroll = track.scrollWidth - track.clientWidth;
+            const atStart = track.scrollLeft <= 1 && event.deltaY < 0;
+            const atEnd = track.scrollLeft >= maxScroll - 1 && event.deltaY > 0;
+            if (atStart || atEnd) return;
+
+            event.preventDefault();
+            track.scrollLeft += event.deltaY;
+          },
+          { passive: false, signal }
+        );
+      }
+
+      // Keyboard navigation when track is focused
+      track.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            stepScroll(-1);
+          } else if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            stepScroll(1);
+          }
+        },
+        { signal }
+      );
+
+      updateState();
+    });
+  }
+
+  document.addEventListener('astro:page-load', initHorizontalGalleries);
+</script>

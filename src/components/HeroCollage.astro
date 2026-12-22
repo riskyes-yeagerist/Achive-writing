@@ -1,0 +1,46 @@
+---
+interface Props {
+  image: string;
+  caption?: string;
+  enableWashiTape?: boolean;
+}
+
+const {
+  image = '/images/hero-collage.jpg',
+  caption = 'CATATAN 01 — HUJAN SORE',
+  enableWashiTape = true,
+} = Astro.props;
+---
+
+<figure class="hero-collage">
+  <div class="hero-kraft-backing" aria-hidden="true"></div>
+
+  {enableWashiTape && (
+    <span class="washi-tape washi-tape--collage" aria-hidden="true"></span>
+  )}
+
+  <div class="hero-polaroid-card">
+    <div class="hero-photo-stage">
+      <div class="hero-photo-fallback" aria-hidden="true">
+        <span class="hero-fallback-grain"></span>
+        <span class="hero-fallback-stamp mono-meta">RUANG FOTO KOLASE</span>
+      </div>
+
+      {image && (
+        <img
+          src={image}
+          alt={caption || 'Foto kolase jurnal'}
+          loading="eager"
+          decoding="async"
+          onerror="this.style.display='none'; this.parentElement?.classList.add('is-empty');"
+        />
+      )}
+    </div>
+
+    {caption && (
+      <figcaption class="hero-polaroid-caption mono-meta">
+        {caption}
+      </figcaption>
+    )}
+  </div>
+</figure>

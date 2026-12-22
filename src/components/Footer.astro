@@ -1,0 +1,13 @@
+---
+import { getSiteSettings } from '../utils/siteSettings';
+
+const { settings } = await getSiteSettings();
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="site-container site-footer-inner mono-meta">
+    <span>✦ {settings.siteName} — Arsip Pribadi</span>
+    <span>{settings.footerNote} · {year}</span>
+  </div>
+</footer>

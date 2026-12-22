@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 760" width="640" height="760">
+  <rect width="640" height="760" fill="#DDE1DA" />
+  <path d="M0 490 Q160 440 330 475 T640 455 L640 760 L0 760 Z" fill="#4F6354" opacity="0.45" />
+  <path d="M0 555 Q200 520 420 550 T640 535 L640 760 L0 760 Z" fill="#2B302C" opacity="0.35" />
+  <rect x="44" y="44" width="552" height="672" fill="none" stroke="#2B302C" stroke-width="14" opacity="0.72" />
+  <line x1="320" y1="44" x2="320" y2="716" stroke="#2B302C" stroke-width="8" opacity="0.72" />
+  <line x1="44" y1="380" x2="596" y2="380" stroke="#2B302C" stroke-width="8" opacity="0.72" />
+  <g fill="#FAF9F5" opacity="0.65">
+    <circle cx="155" cy="180" r="3" />
+    <circle cx="195" cy="240" r="2" />
+    <circle cx="430" cy="145" r="3.5" />
+    <circle cx="485" cy="260" r="2.5" />
+    <circle cx="220" cy="495" r="2.5" />
+    <circle cx="460" cy="540" r="3" />
+  </g>
+  <text x="68" y="688" font-family="monospace" font-size="12" fill="#FAF9F5" letter-spacing="2" opacity="0.85">KACA BEREMBUN · SORE</text>
+</svg>

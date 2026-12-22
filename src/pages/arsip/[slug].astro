@@ -1,0 +1,111 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { CATEGORY_LABELS, formatDateId, formatDateIso } from '../../utils/format';
+import { getSiteSettings } from '../../utils/siteSettings';
+
+export async function getStaticPaths() {
+  const allEntries = await getCollection('entries');
+  const sorted = allEntries.sort(
+    (a, b) => b.data.date.getTime() - a.data.date.getTime()
+  );
+
+  return sorted.map((entry, index) => ({
+    params: { slug: entry.id },
+    props: {
+      entry,
+      newerEntry: index > 0 ? sorted[index - 1] : null,
+      olderEntry: index < sorted.length - 1 ? sorted[index + 1] : null,
+    },
+  }));
+}
+
+const { settings } = await getSiteSettings();
+const { entry, newerEntry, olderEntry } = Astro.props;
+const { Content } = await render(entry);
+const isPoem = entry.data.category === 'puisi';
+---
+
+<BaseLayout
+  title={`${entry.data.title} — ${settings.siteName}`}
+  description={entry.data.excerpt || entry.data.title}
+  ogImage={entry.data.coverImage}
+>
+  <div class="site-container reading-wrapper">
+    <div style="max-width: 65ch; margin: 0 auto 1.25rem;">
+      <a href="/" class="mono-meta back-link-pill">← Kembali ke Arsip</a>
+    </div>
+
+    <article class="reading-sheet">
+      <header class="reading-header">
+        <div class="archive-meta mono-meta">
+          <span class="tag-rose">{CATEGORY_LABELS[entry.data.category]}</span>
+          <span aria-hidden="true">—</span>
+          <time datetime={formatDateIso(entry.data.date)}>
+            {formatDateId(entry.data.date)}
+          </time>
+        </div>
+
+        <h1 class="reading-title">{entry.data.title}</h1>
+
+        {(entry.data.location || entry.data.weather) && (
+          <div class="mono-meta" style="display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem;">
+            {entry.data.location && <span>{entry.data.location}</span>}
+            {entry.data.location && entry.data.weather && (
+              <span aria-hidden="true">·</span>
+            )}
+            {entry.data.weather && <span>{entry.data.weather}</span>}
+          </div>
+        )}
+      </header>
+
+      {entry.data.coverImage && (
+        <figure class="reading-cover">
+          <img
+            src={entry.data.coverImage}
+            alt={entry.data.title}
+            loading="lazy"
+            decoding="async"
+          />
+          {entry.data.location && (
+            <figcaption class="mono-meta">{entry.data.location}</figcaption>
+          )}
+        </figure>
+      )}
+
+      <div class:list={['entry-body', isPoem && 'entry-body--puisi']}>
+        <Content />
+      </div>
+
+      <footer class="reading-footer-meta mono-meta">
+        <span>✦ {CATEGORY_LABELS[entry.data.category]}</span>
+        <span>{formatDateId(entry.data.date)}</span>
+      </footer>
+    </article>
+
+    {(olderEntry || newerEntry) && (
+      <nav class="entry-pagination" aria-label="Navigasi tulisan">
+        <div>
+          {olderEntry && (
+            <a href={`/arsip/${olderEntry.id}`} class="pagination-link">
+              <span class="mono-meta">← Tulisan Sebelumnya</span>
+              <span class="pagination-title">{olderEntry.data.title}</span>
+            </a>
+          )}
+        </div>
+
+        <div>
+          {newerEntry && (
+            <a
+              href={`/arsip/${newerEntry.id}`}
+              class="pagination-link pagination-link--next"
+            >
+              <span class="mono-meta">Tulisan Selanjutnya →</span>
+              <span class="pagination-title">{newerEntry.data.title}</span>
+            </a>
+          )}
+        </div>
+      </nav>
+    )}
+  </div>
+</BaseLayout>

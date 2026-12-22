@@ -1,0 +1,207 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import HeroCollage from '../components/HeroCollage.astro';
+import HorizontalGallery from '../components/HorizontalGallery.astro';
+import Lightbox from '../components/Lightbox.astro';
+import { CATEGORY_LABELS, formatDateId, formatDateIso } from '../utils/format';
+import { getSiteSettings, renderSimpleItalics } from '../utils/siteSettings';
+
+const { settings } = await getSiteSettings();
+
+const allEntries = await getCollection('entries');
+const sortedEntries = allEntries.sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+
+const allPhotos = await getCollection('gallery');
+const recentPhotos = allPhotos
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
+  .slice(0, 6);
+
+function deriveExcerpt(excerpt: string | undefined, body: string | undefined): string {
+  if (excerpt && excerpt.trim().length > 0) return excerpt.trim();
+  if (!body) return '';
+  const cleaned = body
+    .replace(/^#+\s+/gm, '')
+    .replace(/[*_`>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned.length > 145 ? `${cleaned.slice(0, 145).trim()}…` : cleaned;
+}
+
+const filters = [
+  { key: 'semua', label: 'Semua' },
+  { key: 'puisi', label: 'Puisi' },
+  { key: 'tulisan', label: 'Tulisan' },
+  { key: 'perjalanan', label: 'Perjalanan' },
+];
+
+const heroIntroHtml = renderSimpleItalics(settings.heroIntro);
+const showHeroPhoto = settings.heroPhotoPosition !== 'hidden';
+---
+
+<BaseLayout title={`${settings.siteName} — ${settings.siteTagline}`}>
+  <div class="site-container">
+    <section
+      class:list={[
+        'journal-hero-wrap',
+        `journal-hero-wrap--${settings.heroPhotoPosition}`,
+      ]}
+      aria-label="Pengantar arsip"
+    >
+      <div class="journal-intro">
+        <p set:html={heroIntroHtml} />
+      </div>
+
+      {showHeroPhoto && (
+        <div class="hero-collage-slot">
+          <HeroCollage
+            image={settings.heroImage}
+            caption={settings.heroCaption}
+            enableWashiTape={settings.enableWashiTape}
+          />
+        </div>
+      )}
+    </section>
+
+    <section class="archive-panel" aria-label="Daftar arsip">
+      <div class="filter-bar" role="tablist" aria-label="Saring kategori arsip">
+        {
+          filters.map((filter, index) => (
+            <button
+              type="button"
+              role="tab"
+              class:list={['filter-btn', index === 0 && 'is-active']}
+              data-filter={filter.key}
+              aria-selected={index === 0 ? 'true' : 'false'}
+            >
+              {filter.label}
+            </button>
+          ))
+        }
+      </div>
+
+      <ul class="archive-list" id="archive-list">
+        {
+          sortedEntries.map((entry) => {
+            const snippet = deriveExcerpt(entry.data.excerpt, entry.body);
+            const hasThumb = Boolean(entry.data.coverImage);
+            return (
+              <li class="archive-item" data-category={entry.data.category}>
+                <a
+                  href={`/arsip/${entry.id}`}
+                  class:list={['archive-link', hasThumb && 'has-thumb']}
+                >
+                  <div>
+                    <div class="archive-meta mono-meta">
+                      <span class="tag-rose">
+                        {CATEGORY_LABELS[entry.data.category]}
+                      </span>
+                      <span aria-hidden="true">—</span>
+                      <time datetime={formatDateIso(entry.data.date)}>
+                        {formatDateId(entry.data.date)}
+                      </time>
+                      {entry.data.location && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{entry.data.location}</span>
+                        </>
+                      )}
+                    </div>
+
+                    <h2 class="archive-title">{entry.data.title}</h2>
+
+                    {snippet && <p class="archive-excerpt">{snippet}</p>}
+                  </div>
+
+                  {entry.data.coverImage && (
+                    <div class="archive-thumb-wrap">
+                      <span class="washi-tape washi-tape--sage" aria-hidden="true"></span>
+                      <div class="archive-thumb">
+                        <img
+                          src={entry.data.coverImage}
+                          alt={entry.data.title}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </a>
+              </li>
+            );
+          })
+        }
+      </ul>
+
+      <p
+        id="empty-filter-state"
+        class="mono-meta"
+        style="display: none; padding-block: 3rem;"
+      >
+        ✦ Belum ada catatan pada kategori ini.
+      </p>
+    </section>
+
+    {recentPhotos.length > 0 && (
+      <section class="highlight-strip-panel" aria-label="Sorotan foto terbaru">
+        <HorizontalGallery
+          photos={recentPhotos}
+          heading="Sorotan Foto Terbaru"
+          viewAllHref="/galeri"
+          variant="strip"
+          groupName="home-highlight"
+          enableWashiTape={settings.enableWashiTape}
+        />
+      </section>
+    )}
+  </div>
+
+  <Lightbox />
+
+  <script>
+    function initArchiveFilters() {
+      const buttons = document.querySelectorAll<HTMLButtonElement>('.filter-btn');
+      const items = document.querySelectorAll<HTMLLIElement>('.archive-item');
+      const emptyState = document.getElementById('empty-filter-state');
+
+      if (!buttons.length || !items.length) return;
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const selected = btn.dataset.filter || 'semua';
+
+          buttons.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+
+          let visibleCount = 0;
+          items.forEach((item) => {
+            const matches =
+              selected === 'semua' || item.dataset.category === selected;
+
+            if (matches) {
+              item.hidden = false;
+              item.style.opacity = '0';
+              requestAnimationFrame(() => {
+                item.style.opacity = '1';
+              });
+              visibleCount += 1;
+            } else {
+              item.hidden = true;
+            }
+          });
+
+          if (emptyState) {
+            emptyState.style.display = visibleCount === 0 ? 'block' : 'none';
+          }
+        });
+      });
+    }
+
+    document.addEventListener('astro:page-load', initArchiveFilters);
+  </script>
+</BaseLayout>

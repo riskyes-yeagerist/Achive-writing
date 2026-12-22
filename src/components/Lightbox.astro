@@ -1,0 +1,167 @@
+<div
+  class="lightbox"
+  id="lightbox"
+  role="dialog"
+  aria-modal="true"
+  aria-hidden="true"
+  aria-label="Pratinjau foto perjalanan"
+>
+  <button
+    type="button"
+    class="lightbox-btn lightbox-close"
+    id="lightbox-close"
+    aria-label="Tutup pratinjau"
+  >
+    Tutup [ESC]
+  </button>
+
+  <div class="lightbox-inner">
+    <div class="lightbox-media">
+      <img id="lightbox-img" src="" alt="" decoding="async" />
+    </div>
+
+    <aside class="lightbox-aside">
+      <div class="mono-meta" id="lightbox-meta"></div>
+      <h2 class="lightbox-title" id="lightbox-title"></h2>
+      <p class="lightbox-note" id="lightbox-caption"></p>
+
+      <div class="lightbox-controls">
+        <button type="button" class="lightbox-btn" id="lightbox-prev">
+          ← Sebelumnya
+        </button>
+        <span class="mono-meta" id="lightbox-counter"></span>
+        <button type="button" class="lightbox-btn" id="lightbox-next">
+          Berikutnya →
+        </button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  declare global {
+    interface Window {
+      __lightboxAbort?: AbortController;
+    }
+  }
+
+  function initLightbox() {
+    window.__lightboxAbort?.abort();
+    const controller = new AbortController();
+    window.__lightboxAbort = controller;
+    const { signal } = controller;
+
+    const lightbox = document.getElementById('lightbox');
+    if (!lightbox) return;
+
+    const lbImg = document.getElementById('lightbox-img') as HTMLImageElement | null;
+    const lbTitle = document.getElementById('lightbox-title');
+    const lbMeta = document.getElementById('lightbox-meta');
+    const lbCaption = document.getElementById('lightbox-caption');
+    const lbCounter = document.getElementById('lightbox-counter');
+    const btnClose = document.getElementById('lightbox-close');
+    const btnPrev = document.getElementById('lightbox-prev');
+    const btnNext = document.getElementById('lightbox-next');
+
+    let activeGroup: HTMLButtonElement[] = [];
+    let activeIndex = 0;
+
+    function renderSlide(index: number) {
+      if (!activeGroup.length) return;
+      activeIndex = (index + activeGroup.length) % activeGroup.length;
+      const item = activeGroup[activeIndex];
+      if (!item) return;
+
+      const src = item.dataset.src || '';
+      const title = item.dataset.title || '';
+      const date = item.dataset.date || '';
+      const location = item.dataset.location || '';
+      const caption = item.dataset.caption || '';
+
+      if (lbImg) {
+        lbImg.src = src;
+        lbImg.alt = title;
+      }
+      if (lbTitle) lbTitle.textContent = title;
+      if (lbMeta) {
+        lbMeta.textContent = location ? `${date} · ${location}` : date;
+      }
+      if (lbCaption) {
+        lbCaption.textContent = caption;
+        lbCaption.style.display = caption ? 'block' : 'none';
+      }
+      if (lbCounter) {
+        const cur = String(activeIndex + 1).padStart(2, '0');
+        const total = String(activeGroup.length).padStart(2, '0');
+        lbCounter.textContent = `${cur} / ${total}`;
+      }
+    }
+
+    function openLightbox(trigger: HTMLButtonElement) {
+      const groupName = trigger.dataset.lightboxGroup || 'default';
+      activeGroup = Array.from(
+        document.querySelectorAll<HTMLButtonElement>(
+          `[data-lightbox-trigger][data-lightbox-group="${groupName}"]`
+        )
+      );
+      const idx = Math.max(0, activeGroup.indexOf(trigger));
+      renderSlide(idx);
+      lightbox?.classList.add('is-open');
+      lightbox?.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      btnClose?.focus();
+    }
+
+    function closeLightbox() {
+      if (!lightbox) return;
+      lightbox.classList.remove('is-open');
+      lightbox.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      activeGroup[activeIndex]?.focus();
+    }
+
+    const triggers = document.querySelectorAll<HTMLButtonElement>('[data-lightbox-trigger]');
+    triggers.forEach((trigger) => {
+      trigger.addEventListener(
+        'click',
+        (event) => {
+          if (trigger.dataset.dragBlocked === 'true') {
+            event.preventDefault();
+            event.stopPropagation();
+            trigger.dataset.dragBlocked = 'false';
+            return;
+          }
+          openLightbox(trigger);
+        },
+        { signal }
+      );
+    });
+
+    btnClose?.addEventListener('click', closeLightbox, { signal });
+    btnPrev?.addEventListener('click', () => renderSlide(activeIndex - 1), { signal });
+    btnNext?.addEventListener('click', () => renderSlide(activeIndex + 1), { signal });
+
+    lightbox.addEventListener(
+      'click',
+      (event) => {
+        if (event.target === lightbox) {
+          closeLightbox();
+        }
+      },
+      { signal }
+    );
+
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (!lightbox.classList.contains('is-open')) return;
+        if (event.key === 'Escape') closeLightbox();
+        if (event.key === 'ArrowLeft') renderSlide(activeIndex - 1);
+        if (event.key === 'ArrowRight') renderSlide(activeIndex + 1);
+      },
+      { signal }
+    );
+  }
+
+  document.addEventListener('astro:page-load', initLightbox);
+</script>

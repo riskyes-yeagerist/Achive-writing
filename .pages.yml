@@ -1,0 +1,196 @@
+media:
+  input: public/images
+  output: /images
+
+content:
+  - name: settings
+    label: Pengaturan Situs
+    type: file
+    path: src/content/settings/site.md
+    fields:
+      - name: siteName
+        label: Nama Website
+        type: string
+        required: true
+      - name: siteNameAccent
+        label: Kata Aksen Miring di Header (Opsional)
+        type: string
+        required: false
+      - name: siteTagline
+        label: Subjudul / Tagline Browser
+        type: string
+        required: true
+      - name: siteDescription
+        label: Deskripsi Singkat (Meta / SEO)
+        type: text
+        required: true
+      - name: heroIntro
+        label: Paragraf Intro Halaman Utama (Gunakan *kata* untuk miring)
+        type: text
+        required: true
+      - name: heroImage
+        label: Foto Kolase Hero (/images/hero-collage.jpg)
+        type: image
+        required: false
+      - name: heroCaption
+        label: Caption Foto Hero
+        type: string
+        required: false
+      - name: heroPhotoPosition
+        label: Posisi Foto Kolase Hero
+        type: select
+        required: true
+        default: right
+        options:
+          values:
+            - value: right
+              label: Kanan (Right)
+            - value: left
+              label: Kiri (Left)
+            - value: hidden
+              label: Sembunyikan (Hidden)
+      - name: bgImage
+        label: Foto Background Jurnal (/images/bg-journal.jpg)
+        type: image
+        required: false
+      - name: bgOpacity
+        label: Opasitas Foto Background
+        type: select
+        required: true
+        default: "1"
+        options:
+          values:
+            - value: "1"
+              label: Murni 100% (1)
+            - value: "0.35"
+              label: Kuat (0.35)
+            - value: "0.25"
+              label: Sedang Jelas (0.25)
+            - value: "0.18"
+              label: Terlihat Jelas (0.18)
+            - value: "0.12"
+              label: Sedang Lembut (0.12)
+            - value: "0.08"
+              label: Sangat Tipis (0.08)
+            - value: "0"
+              label: Nonaktif (0)
+      - name: galleryColumns
+        label: Tata Letak Kolom Galeri
+        type: select
+        required: true
+        default: masonry
+        options:
+          values:
+            - value: masonry
+              label: Asimetris (Masonry)
+            - value: "2"
+              label: 2 Kolom
+            - value: "3"
+              label: 3 Kolom
+      - name: enableWashiTape
+        label: Tampilkan Aksen Washi Tape & Rotasi Miring
+        type: boolean
+        default: true
+      - name: aboutHeading
+        label: Judul Halaman Tentang
+        type: string
+        required: true
+      - name: body
+        label: Teks Halaman Tentang
+        type: rich-text
+        required: true
+      - name: footerNote
+        label: Catatan Kaki (Footer)
+        type: string
+        required: false
+
+  - name: entries
+    label: Arsip (Puisi, Tulisan & Perjalanan)
+    type: collection
+    path: src/content/entries
+    view:
+      fields: [title, category, date, location]
+      primary: title
+      sort: [date, title]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: Judul
+        type: string
+        required: true
+      - name: date
+        label: Tanggal
+        type: date
+        required: true
+        options:
+          format: yyyy-MM-dd
+      - name: category
+        label: Kategori
+        type: select
+        required: true
+        default: puisi
+        options:
+          values:
+            - value: puisi
+              label: Puisi
+            - value: tulisan
+              label: Tulisan
+            - value: perjalanan
+              label: Perjalanan
+      - name: location
+        label: Lokasi
+        type: string
+        required: false
+      - name: weather
+        label: Cuaca / Suasana
+        type: string
+        required: false
+      - name: coverImage
+        label: Foto Sampul (Opsional)
+        type: image
+        required: false
+      - name: excerpt
+        label: Cuplikan Singkat
+        type: text
+        required: false
+      - name: body
+        label: Isi Puisi / Tulisan
+        type: rich-text
+        required: true
+
+  - name: gallery
+    label: Galeri Foto Perjalanan
+    type: collection
+    path: src/content/gallery
+    view:
+      fields: [image, title, date, location]
+      primary: title
+      sort: [date, title]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: Judul Foto
+        type: string
+        required: true
+      - name: image
+        label: Foto
+        type: image
+        required: true
+      - name: date
+        label: Tanggal
+        type: date
+        required: true
+        options:
+          format: yyyy-MM-dd
+      - name: location
+        label: Lokasi
+        type: string
+        required: false
+      - name: caption
+        label: Catatan Singkat
+        type: text
+        required: false

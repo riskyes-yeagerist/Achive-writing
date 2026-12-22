@@ -1,0 +1,39 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getSiteSettings } from '../utils/siteSettings';
+
+const { entry, settings } = await getSiteSettings();
+const rendered = entry ? await render(entry) : null;
+const Content = rendered?.Content;
+---
+
+<BaseLayout
+  title={`Tentang — ${settings.siteName}`}
+  description={`Tentang ruang arsip pribadi ${settings.siteName}.`}
+>
+  <div class="site-container reading-wrapper">
+    <article class="reading-sheet">
+      <header class="reading-header">
+        <span class="mono-meta tag-rose">Catatan Ruang</span>
+        <h1 class="reading-title">{settings.aboutHeading}</h1>
+      </header>
+
+      <div class="entry-body">
+        {Content ? (
+          <Content />
+        ) : (
+          <p>
+            <em>{settings.siteName}</em> adalah ruang arsip pribadi untuk
+            menyimpan puisi, esai pendek, dan foto perjalanan.
+          </p>
+        )}
+      </div>
+
+      <footer class="reading-footer-meta mono-meta">
+        <span>✦ Diarsipkan secara statis</span>
+        <a href="/">← Kembali ke Arsip</a>
+      </footer>
+    </article>
+  </div>
+</BaseLayout>

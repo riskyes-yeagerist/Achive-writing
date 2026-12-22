@@ -1,0 +1,41 @@
+---
+import { getSiteSettings, splitBrandTitle } from '../utils/siteSettings';
+
+const { settings } = await getSiteSettings();
+const brand = splitBrandTitle(settings.siteName, settings.siteNameAccent);
+const currentPath = Astro.url.pathname;
+
+const navItems = [
+  { href: '/', label: 'Arsip' },
+  { href: '/galeri', label: 'Galeri' },
+  { href: '/tentang', label: 'Tentang' },
+];
+
+const isActive = (href: string) => {
+  if (href === '/') {
+    return currentPath === '/' || currentPath.startsWith('/arsip');
+  }
+  return currentPath.startsWith(href);
+};
+---
+
+<header class="site-header">
+  <div class="site-container site-header-inner">
+    <a href="/" class="site-brand">
+      {brand.before}{brand.accent && <em>{brand.accent}</em>}{brand.after}
+    </a>
+
+    <nav class="site-nav" aria-label="Navigasi utama">
+      {
+        navItems.map((item) => (
+          <a
+            href={item.href}
+            aria-current={isActive(item.href) ? 'page' : undefined}
+          >
+            {item.label}
+          </a>
+        ))
+      }
+    </nav>
+  </div>
+</header>
